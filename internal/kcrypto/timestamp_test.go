@@ -44,7 +44,7 @@ func TestEncTimestampStructure(t *testing.T) {
 		t.Fatal(err)
 	}
 	etype, _ := etypeField.Inner()
-	if der.ReadInt(etype.Content) != rc4EType {
+	if der.ReadInt(etype.Content) != etypeRC4HMAC {
 		t.Fatalf("etype = %d", der.ReadInt(etype.Content))
 	}
 	cipherField, err := seq.Child(der.ContextTag(2))
