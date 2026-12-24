@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	rc4EType        = 23
-	usageEncTS      = 1
+	rc4EType   = 23
+	usageEncTS = 1
 )
 
 func EncTimestamp(ntlm []byte, now time.Time) ([]byte, error) {

@@ -58,7 +58,7 @@ func TestSendFraming(t *testing.T) {
 
 func TestResolveExplicit(t *testing.T) {
 	cases := map[string]string{
-		"10.0.0.10":      "10.0.0.10:88",
+		"10.0.0.10":       "10.0.0.10:88",
 		"dc01.corp.local": "dc01.corp.local:88",
 		"10.0.0.10:8888":  "10.0.0.10:8888",
 	}

@@ -1,16 +1,16 @@
 package krb
 
 const (
-	Pvno       = 5
-	MsgASReq   = 10
-	MsgASRep   = 11
-	MsgTGSReq  = 12
-	MsgTGSRep  = 13
-	MsgError   = 30
-	appASReq   = 10
-	appASRep   = 11
-	appError   = 30
-	appTGSRep  = 13
+	Pvno      = 5
+	MsgASReq  = 10
+	MsgASRep  = 11
+	MsgTGSReq = 12
+	MsgTGSRep = 13
+	MsgError  = 30
+	appASReq  = 10
+	appASRep  = 11
+	appError  = 30
+	appTGSRep = 13
 )
 
 const (
