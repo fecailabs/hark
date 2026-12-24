@@ -28,11 +28,15 @@ func hmacMD5(key, data []byte) []byte {
 }
 
 func RC4Encrypt(key []byte, usage uint32, plaintext []byte) ([]byte, error) {
-	k1 := hmacMD5(key, usageLE(usage))
 	confounder := make([]byte, 8)
 	if _, err := rand.Read(confounder); err != nil {
 		return nil, err
 	}
+	return rc4EncryptWith(key, usage, confounder, plaintext)
+}
+
+func rc4EncryptWith(key []byte, usage uint32, confounder, plaintext []byte) ([]byte, error) {
+	k1 := hmacMD5(key, usageLE(usage))
 	data := make([]byte, 0, len(confounder)+len(plaintext))
 	data = append(data, confounder...)
 	data = append(data, plaintext...)
