@@ -72,6 +72,7 @@ func runAttack(mode string, c *common, users, pwlist []string, cont bool, safe i
 	if err := printer.Flush(); err != nil {
 		return fail("%v", err)
 	}
+	c.summarize(printer)
 	return 0
 }
 

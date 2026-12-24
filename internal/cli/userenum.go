@@ -54,6 +54,7 @@ func userenum(args []string) int {
 	if err := printer.Flush(); err != nil {
 		return fail("%v", err)
 	}
+	c.summarize(printer)
 	return 0
 }
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 )
 
@@ -18,12 +19,60 @@ type Record struct {
 	Note     string `json:"note,omitempty"`
 }
 
+type Summary struct {
+	Total     int `json:"total"`
+	Valid     int `json:"valid,omitempty"`
+	Roastable int `json:"roastable,omitempty"`
+	Locked    int `json:"locked,omitempty"`
+	Success   int `json:"success,omitempty"`
+	Invalid   int `json:"invalid,omitempty"`
+	Failed    int `json:"failed,omitempty"`
+	Errors    int `json:"errors,omitempty"`
+}
+
+func (s *Summary) Add(r Record) {
+	s.Total++
+	switch r.Outcome {
+	case "valid":
+		s.Valid++
+	case "roastable":
+		s.Roastable++
+	case "locked":
+		s.Locked++
+	case "success":
+		s.Success++
+	case "invalid":
+		s.Invalid++
+	case "failed":
+		s.Failed++
+	case "error":
+		s.Errors++
+	}
+}
+
+func (s Summary) Line() string {
+	parts := []string{fmt.Sprintf("%d sent", s.Total)}
+	for _, kv := range []struct {
+		label string
+		n     int
+	}{
+		{"valid", s.Valid}, {"roastable", s.Roastable}, {"locked", s.Locked},
+		{"success", s.Success}, {"invalid", s.Invalid}, {"failed", s.Failed}, {"errors", s.Errors},
+	} {
+		if kv.n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", kv.n, kv.label))
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
 type Printer struct {
 	w       io.Writer
 	color   bool
 	asJSON  bool
 	mu      sync.Mutex
 	records []Record
+	summary Summary
 }
 
 func New(w io.Writer, color, asJSON bool) *Printer {
@@ -33,11 +82,18 @@ func New(w io.Writer, color, asJSON bool) *Printer {
 func (p *Printer) Emit(r Record) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.summary.Add(r)
 	if p.asJSON {
 		p.records = append(p.records, r)
 		return
 	}
 	fmt.Fprintln(p.w, p.line(r))
+}
+
+func (p *Printer) Totals() Summary {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.summary
 }
 
 func (p *Printer) Flush() error {

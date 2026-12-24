@@ -40,6 +40,31 @@ func TestTextLine(t *testing.T) {
 	}
 }
 
+func TestSummaryCounts(t *testing.T) {
+	var buf bytes.Buffer
+	p := New(&buf, false, false)
+	outcomes := []string{"valid", "valid", "roastable", "locked", "invalid", "error", "success", "failed"}
+	for _, o := range outcomes {
+		p.Emit(Record{User: "u", Outcome: o})
+	}
+	s := p.Totals()
+	if s.Total != 8 {
+		t.Fatalf("total = %d, want 8", s.Total)
+	}
+	if s.Valid != 2 || s.Roastable != 1 || s.Locked != 1 || s.Invalid != 1 || s.Errors != 1 || s.Success != 1 || s.Failed != 1 {
+		t.Fatalf("summary = %+v", s)
+	}
+}
+
+func TestSummaryLine(t *testing.T) {
+	s := Summary{Total: 5, Valid: 2, Roastable: 1}
+	got := s.Line()
+	want := "5 sent, 2 valid, 1 roastable"
+	if got != want {
+		t.Fatalf("line = %q, want %q", got, want)
+	}
+}
+
 func TestEmptyJSONFlush(t *testing.T) {
 	var buf bytes.Buffer
 	p := New(&buf, false, true)

@@ -11,6 +11,7 @@ import (
 	"github.com/fecailabs/hark/internal/banner"
 	"github.com/fecailabs/hark/internal/input"
 	"github.com/fecailabs/hark/internal/krb"
+	"github.com/fecailabs/hark/internal/output"
 )
 
 type common struct {
@@ -53,6 +54,18 @@ func (c *common) startup() {
 
 func (c *common) timeoutDuration() time.Duration {
 	return time.Duration(c.timeout) * time.Millisecond
+}
+
+func (c *common) summarize(p *output.Printer) {
+	if c.quiet {
+		return
+	}
+	line := p.Totals().Line()
+	if c.color() {
+		fmt.Fprintf(os.Stderr, "\x1b[32;1m[*]\x1b[0m %s\n", line)
+		return
+	}
+	fmt.Fprintf(os.Stderr, "[*] %s\n", line)
 }
 
 func (c *common) etypes() []int {
