@@ -21,42 +21,46 @@ run "hark <mode> -h" for the options of a mode
 common options:
   -d, --domain <REALM>   Kerberos realm / AD domain
       --dc <HOST>        key distribution center host or address
-  -o <FILE>              write results to a file
+  -U <FILE>              read account names from a file
+  -u <NAME>              a single account name
+  -P <FILE>              read passwords from a file
+  -p <PASS>              a single password
+  -c <N>                 concurrent attempts (default 10)
+  -t <MS>                network timeout in milliseconds (default 5000)
+  --delay <D>            pause between attempts per worker
+  -e <ETYPE>             preferred encryption type: rc4, aes128, aes256
   -json                  write results as JSON
+  -o <FILE>              write output to a file
   -nc                    disable coloured output
   -q                     suppress the banner
   -version               print the version and exit
 `
 
 func Run(args []string) int {
-	color := true
-	quiet := false
-	rest := make([]string, 0, len(args))
-	for _, a := range args {
-		switch a {
-		case "-nc", "--no-color":
-			color = false
-		case "-q", "--quiet":
-			quiet = true
-		case "-version", "--version":
-			fmt.Println(version)
-			return 0
-		default:
-			rest = append(rest, a)
-		}
-	}
-	if !quiet {
-		fmt.Fprint(os.Stderr, banner.Render(version, color))
+	if len(args) == 0 {
+		fmt.Fprint(os.Stderr, banner.Render(version, true))
 		fmt.Fprintln(os.Stderr)
-	}
-	if len(rest) == 0 || rest[0] == "-h" || rest[0] == "--help" {
 		fmt.Fprint(os.Stderr, usage)
-		if len(rest) == 0 {
-			return 2
-		}
-		return 0
+		return 2
 	}
-	fmt.Fprintf(os.Stderr, "hark: unknown mode %q\n", rest[0])
-	fmt.Fprint(os.Stderr, usage)
-	return 2
+	switch args[0] {
+	case "-version", "--version":
+		fmt.Println(version)
+		return 0
+	case "-h", "--help", "help":
+		fmt.Fprint(os.Stderr, banner.Render(version, true))
+		fmt.Fprintln(os.Stderr)
+		fmt.Fprint(os.Stderr, usage)
+		return 0
+	case "userenum":
+		return userenum(args[1:])
+	case "spray":
+		return spray(args[1:])
+	case "brute":
+		return brute(args[1:])
+	default:
+		fmt.Fprintf(os.Stderr, "hark: unknown mode %q\n\n", args[0])
+		fmt.Fprint(os.Stderr, usage)
+		return 2
+	}
 }
