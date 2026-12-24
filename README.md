@@ -74,7 +74,8 @@ hark userenum -d corp.local --dc 10.0.0.10 -U users.txt -json -o valid.json
 | `-t <MS>` | Network timeout in milliseconds (default: 5000) |
 | `--delay <D>` | Pause between attempts per worker, such as `2s` |
 | `--safe <N>` | Stop testing an account after N failures to avoid lockout |
-| `-e <ETYPE>` | Preferred encryption type: `rc4`, `aes128` or `aes256` |
+| `-e <ETYPE>` | Encryption type: `rc4`, `aes128` or `aes256`. In spray and brute this selects the pre-authentication cipher (default: `rc4`); in userenum it sets the requested types |
+| `--salt <SALT>` | Override the AES string-to-key salt (default: realm in upper case followed by the account name) |
 | `--continue` | In spray and brute, keep going after the first valid pair |
 | `-json` | Write results as JSON |
 | `-o <FILE>` | Write output to a file |
@@ -96,6 +97,11 @@ password is correct; `KDC_ERR_PREAUTH_FAILED` means the account exists but the p
 wrong; `KDC_ERR_CLIENT_REVOKED` means the account is locked or disabled. No session is ever
 opened, so the attempts do not appear as interactive logons.
 
+The timestamp is encrypted with the selected type. `rc4` keys from the NT hash and needs no
+salt. `aes128` and `aes256` derive the key from the password and a salt; the salt defaults to
+the upper-case realm followed by the account name, which matches a standard directory, and
+`--salt` overrides it for accounts that use a different one.
+
 Work is spread across accounts up to the concurrency limit, but attempts against a single
 account always run one at a time, in order, so the `--safe` lockout guard and the stop on
 lockout stay meaningful. Each run ends with a one-line summary on standard error; results on
@@ -107,13 +113,17 @@ The wire format and cryptography are pinned against known-answer vectors in the 
 
 - RC4-HMAC pre-authentication output is verified for key usages 1, 3 and 23, covering the
   Microsoft key-usage translation.
-- The full `PA-ENC-TIMESTAMP` structure is matched byte for byte.
+- AES128 and AES256 pre-authentication output, including the n-fold, PBKDF2 string-to-key and
+  AES-CTS steps, is verified byte for byte, and the AES key derivation is matched against the
+  RFC 3962 Appendix B test values.
+- The full `PA-ENC-TIMESTAMP` structure is matched byte for byte for every type.
 - A generated AS-REQ round-trips through an independent ASN.1 decoder, and `KRB-ERROR` and
   AS-REP messages are parsed and classified correctly.
 
-MD4 and NTLM are checked against the RFC 1320 and published NT-hash vectors, and HMAC-MD5
-against RFC 2202. An end-to-end test drives the full path over a local TCP socket, and the
-suite passes under the race detector.
+MD4 and NTLM are checked against the RFC 1320 and published NT-hash vectors, HMAC-MD5 against
+RFC 2202, n-fold against RFC 3961, and PBKDF2 against RFC 6070. End-to-end tests drive the
+full path, including AES pre-authentication, over a local TCP socket, and the suite passes
+under the race detector.
 
 ## Legal notice
 
