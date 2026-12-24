@@ -35,11 +35,19 @@ type Outcome struct {
 	Err       error
 }
 
+type prober func(user, password string) Outcome
+
 func Run(o Options, targets []Target, handle func(Outcome)) {
+	runWith(o, targets, func(user, password string) Outcome {
+		return attempt(o, user, password)
+	}, handle)
+}
+
+func runWith(o Options, targets []Target, probe prober, handle func(Outcome)) {
 	engine.Run(targets, o.Concurrency, 0, func(t Target) {
 		failures := 0
 		for i, password := range t.Passwords {
-			out := attempt(o, t.User, password)
+			out := probe(t.User, password)
 			handle(out)
 			if out.Err == nil {
 				if out.Success && !o.Continue {
