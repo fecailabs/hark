@@ -12,11 +12,27 @@ import (
 type Options struct {
 	Address     string
 	Realm       string
+	EType       int
+	Salt        string
 	Timeout     time.Duration
 	Concurrency int
 	Delay       time.Duration
 	Safe        int
 	Continue    bool
+}
+
+func (o Options) etype() int {
+	if o.EType == 0 {
+		return krb.ETypeRC4HMAC
+	}
+	return o.EType
+}
+
+func (o Options) salt(user string) string {
+	if o.Salt != "" {
+		return o.Salt
+	}
+	return o.Realm + user
 }
 
 type Target struct {
@@ -69,15 +85,19 @@ func runWith(o Options, targets []Target, probe prober, handle func(Outcome)) {
 }
 
 func attempt(o Options, user, password string) Outcome {
-	ntlm := kcrypto.NTLMHash(password)
-	pa, err := kcrypto.EncTimestamp(ntlm, time.Now().UTC())
+	etype := o.etype()
+	key, err := kcrypto.DeriveKey(etype, password, o.salt(user))
+	if err != nil {
+		return Outcome{User: user, Password: password, Err: err}
+	}
+	pa, err := kcrypto.PreAuthTimestamp(etype, key, time.Now().UTC())
 	if err != nil {
 		return Outcome{User: user, Password: password, Err: err}
 	}
 	req := krb.ASReq{
 		Realm:    o.Realm,
 		Username: user,
-		ETypes:   []int{krb.ETypeRC4HMAC},
+		ETypes:   []int{etype},
 		Nonce:    engine.Nonce(),
 		PAData:   [][]byte{krb.PAData(krb.PADataEncTimestamp, pa)},
 	}

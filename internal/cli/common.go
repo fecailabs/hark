@@ -19,6 +19,7 @@ type common struct {
 	dc      string
 	out     string
 	etype   string
+	salt    string
 	timeout int
 	conc    int
 	delay   time.Duration
@@ -33,6 +34,7 @@ func (c *common) register(fs *flag.FlagSet) {
 	fs.StringVar(&c.dc, "dc", "", "")
 	fs.StringVar(&c.out, "o", "", "")
 	fs.StringVar(&c.etype, "e", "", "")
+	fs.StringVar(&c.salt, "salt", "", "")
 	fs.IntVar(&c.timeout, "t", 5000, "")
 	fs.IntVar(&c.conc, "c", 10, "")
 	fs.DurationVar(&c.delay, "delay", 0, "")
@@ -66,6 +68,13 @@ func (c *common) summarize(p *output.Printer) {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "[*] %s\n", line)
+}
+
+func (c *common) preauthEType() int {
+	if c.etype == "" {
+		return krb.ETypeRC4HMAC
+	}
+	return c.etypes()[0]
 }
 
 func (c *common) etypes() []int {

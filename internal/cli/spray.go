@@ -61,6 +61,8 @@ func runAttack(mode string, c *common, users, pwlist []string, cont bool, safe i
 	attack.Run(attack.Options{
 		Address:     address,
 		Realm:       realm,
+		EType:       c.preauthEType(),
+		Salt:        c.salt,
 		Timeout:     c.timeoutDuration(),
 		Concurrency: c.conc,
 		Delay:       c.delay,
